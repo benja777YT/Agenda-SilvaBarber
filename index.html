@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light dark">
-<title>SilvaBarber</title>
+<title>Agenda Manual</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="SilvaBarber">
+<meta name="apple-mobile-web-app-title" content="Agenda Manual">
 <meta name="theme-color" content="#000000" id="themeMeta">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
@@ -21,11 +21,11 @@
   /* ================= TEMA ================= */
   :root,[data-theme=light]{
     --bg:#ececec;--card:#ffffff;--card2:#f1f1f1;--line:#ececec;--txt:#0b0b0b;--mut:#8b8b8b;
-    --inv:#0b0b0b;--invTxt:#ffffff;--input:#f3f3f3;--sheet:#ffffff;--barG:#e4e4e4;
+    --inv:#0b0b0b;--invTxt:#ffffff;--avBg:#dbdbdb;--avFg:#ffffff;--input:#f3f3f3;--sheet:#ffffff;--barG:#e4e4e4;
     --acc:#3d63ff;--acc2:#2a4ae0;--yel:#ffd35c;--pos:#16a34a;--posS:#dcfce7;--neg:#e11d48;--negS:#ffe4e6;color-scheme:light}
   [data-theme=dark]{
     --bg:#000000;--card:#141414;--card2:#232323;--line:#1f1f1f;--txt:#ffffff;--mut:#8b8b8b;
-    --inv:#ffffff;--invTxt:#000000;--input:#1c1c1c;--sheet:#111111;--barG:#2a2a2a;
+    --inv:#ffffff;--invTxt:#000000;--avBg:#3a3a3a;--avFg:#8e8e8e;--input:#1c1c1c;--sheet:#111111;--barG:#2a2a2a;
     --pos:#34d399;--posS:rgba(52,211,153,.13);--neg:#fb7185;--negS:rgba(251,113,133,.13);color-scheme:dark}
 
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -264,6 +264,12 @@
   .wide{width:100%;margin-top:14px}
   .wide.hecho{background:var(--yel);color:#111}
   .del{background:none;color:var(--neg);border:0;width:100%;margin-top:10px;padding:12px;font-size:14.5px}
+  .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.ph h2{margin:0}
+  .xbtn{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--input);display:flex;align-items:center;justify-content:center}
+  .xbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+  .xbtn:active{transform:scale(.9)}
+  .avatar.sil,.pfoto.sil{background:var(--avBg)!important;overflow:hidden}
+  .avatar.sil svg,.pfoto.sil svg{fill:var(--avFg)}
   .pfoto{width:96px;height:96px;border-radius:50%;margin:4px auto 6px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:600;color:#fff;background:var(--acc) center/cover}
   .link{display:block;margin:8px auto 0;background:none;border:0;font-size:14.5px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
   hr{border:0;border-top:1px solid var(--line);margin:24px 0 4px}
@@ -290,6 +296,10 @@
   #auth input{background:var(--card)}
   #auth .save{margin-top:20px;height:56px;border:0;border-radius:999px;font-size:15.5px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:10px}
   #auth .save:disabled{opacity:.6}
+  .pw{position:relative}
+  .pw input{padding-right:54px}
+  .pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center}
+  .pw button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .a-err{color:var(--neg);font-size:13px;text-align:center;min-height:18px;margin-top:12px}
   .a-err.ok{color:var(--pos)}
   .a-link{background:none;border:0;color:var(--mut);font-size:13px;margin:6px auto 0;padding:8px;text-decoration:underline;text-underline-offset:3px}
@@ -383,17 +393,17 @@
 
 <!-- Inicio de sesión -->
 <div id="auth" hidden>
-  <div class="boot" id="aBoot"><img class="a-logo" src="icon-512.png" alt="" style="margin:0"><div class="spin"></div></div>
+  <div class="boot" id="aBoot"><div class="spin"></div></div>
   <div id="aForm" hidden>
-    <img class="a-logo" src="icon-512.png" alt="">
-    <h1>SilvaBarber</h1>
+    <h1>Agenda Manual</h1>
     <div class="a-sub" id="aSub">Entra para ver tus cortes</div>
     <form onsubmit="event.preventDefault();authGo()">
       <div class="seg" id="segAuth"><button type="button" data-m="in" class="on">Entrar</button><button type="button" data-m="up">Crear cuenta</button></div>
       <label for="aMail">Correo</label>
       <input id="aMail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" placeholder="tucorreo@gmail.com" required>
       <label for="aPass">Contraseña</label>
-      <input id="aPass" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres" required minlength="6">
+      <div class="pw"><input id="aPass" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres" required minlength="6">
+        <button type="button" id="aEye" aria-label="Mostrar contraseña" onclick="verPass()"></button></div>
       <button class="save" id="aBtn" type="submit">Entrar</button>
       <div class="a-err" id="aErr"></div>
       <button type="button" class="a-link" id="aReset" onclick="authReset()">¿Olvidaste tu contraseña?</button>
@@ -448,12 +458,12 @@
 <!-- Perfil y ajustes -->
 <div class="sheet" id="perfilSheet" onclick="if(event.target===this)closeSheet('perfilSheet')">
   <div class="panel">
-    <h2>Perfil</h2>
+    <div class="ph"><h2>Perfil</h2><button class="xbtn" aria-label="Cerrar" onclick="closeSheet('perfilSheet')" data-i="close"></button></div>
     <div class="pfoto" id="pFoto"></div>
     <button class="link" onclick="$('fotoIn').click()">Cambiar foto</button>
     <input type="file" id="fotoIn" accept="image/*" style="display:none" onchange="cargarFoto(this.files[0])">
-    <label>Tu nombre</label>
-    <input id="pNom" placeholder="Ej: Benjamín" autocomplete="off">
+    <label>Nombre</label>
+    <input id="pNom" placeholder="Tu nombre" autocomplete="off">
     <label>Apariencia</label>
     <div class="seg" id="segTema" style="background:var(--input)"><button data-m="auto">Auto</button><button data-m="light">Día</button><button data-m="dark">Noche</button></div>
     <label>Servicios y precios</label>
@@ -470,7 +480,7 @@
     <label>Respaldo</label>
     <p class="note-p" id="respNota">Tus datos viven solo en este iPhone. Exporta un respaldo de vez en cuando (se guarda en Archivos).<br><b id="ultResp" style="color:var(--txt)"></b></p>
     <div class="btns"><button class="cancel" onclick="exportar()">Exportar</button><button class="cancel" onclick="$('imp').click()">Importar</button></div>
-    <div class="ver">SilvaBarber v4.0</div>
+    <div class="ver">Agenda Manual v4.2</div>
     <input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importar(this.files[0])">
   </div>
 </div>
@@ -498,6 +508,9 @@ const IC={
   up:'<path d="M7 17 17 7M9 7h8v8"/>',
   down:'<path d="M7 7l10 10M17 9v8H9"/>',
   chev:'<path d="M5 12h13M13 6l6 6-6 6"/>',
+  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff:'<path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.3 7.6C3.8 9.3 2.5 12 2.5 12S6 18 12 18c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
   check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/>'
 };
@@ -857,8 +870,9 @@ function save(){
 function del(){if(confirm('¿Eliminar?')){cortes=cortes.filter(x=>x.id!==editId);guardar();closeSheet('formSheet');render();toast('Eliminado')}}
 
 // ---------- perfil ----------
-const PERSONA='<svg viewBox="0 0 24 24" width="55%" height="55%" fill="#fff"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5z"/></svg>';
-function pintarAvatar(el,foto,nom){el.style.backgroundImage=foto?`url(${foto})`:'';el.innerHTML=foto?'':(nom||'').trim()?inicial(nom):PERSONA}
+// silueta gris por defecto (estilo Instagram)
+const PERSONA='<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="9.6" r="4.4"/><path d="M3 25.5c0-5.4 4-9.3 9-9.3s9 3.9 9 9.3z"/></svg>';
+function pintarAvatar(el,foto){el.style.backgroundImage=foto?`url(${foto})`:'';el.innerHTML=foto?'':PERSONA;el.classList.toggle('sil',!foto)}
 function pintarPerfil(){
   pintarAvatar($('avBtn'),perfil.foto,perfil.nombre);
   const hr=new Date().getHours(), sal=hr>=5&&hr<12?'Buenos días':hr>=12&&hr<20?'Buenas tardes':'Buenas noches';
@@ -918,7 +932,7 @@ function importar(f){
 
 // ---------- nube: sesión y sincronización ----------
 const NUBE=!!(SUPA.url&&SUPA.key&&window.SB);
-const QKEY='silvabarber_cola';
+const QKEY='silvabarber_cola', LKEY='silvabarber_legacy';
 let sb=null, uid=null, correo='', synced=new Map(), modoAuth='in', subiendo=false, bajando=false;
 let cola=load(QKEY,[]);   // cambios que faltan subir: {t:'up',c} | {t:'del',id}
 const norm=c=>JSON.stringify([c.id,c.cliente||'',c.servicio||'',+c.precio||0,c.pago||'',c.fecha||'',c.hora||'',c.nota||'',!!c.cita]);
@@ -964,7 +978,7 @@ async function bajarTodo(migrar){
     if(migrar){   // primera vez en este teléfono: sube lo que había guardado solo aquí
       const ids=new Set(srv.map(c=>c.id)), nuevos=migrar.filter(c=>!ids.has(c.id));
       if(nuevos.length){encolar(nuevos.map(c=>({t:'up',c})));toast(`${nuevos.length} registros subidos a la nube`)}
-      localStorage.setItem('silvabarber_mig_'+uid,'1');
+      localStorage.setItem(LKEY,'1');
     }
     // lo que aún no se sube (sin internet) se aplica encima de lo de la nube
     const m=new Map(srv.map(c=>[c.id,c]));
@@ -975,7 +989,7 @@ async function bajarTodo(migrar){
     const{data:pf,error:e2}=await sb.from('perfiles').select('*').maybeSingle();
     if(e2)throw e2;
     if(pf){
-      perfil={...perfil,nombre:pf.nombre||perfil.nombre||'',foto:pf.foto||perfil.foto||null,tema:pf.tema||perfil.tema||'auto',ultResp:pf.ult_resp||perfil.ultResp||null};
+      perfil={...perfil,nombre:pf.nombre||(migrar?perfil.nombre:'')||'',foto:pf.foto||(migrar?perfil.foto:null)||null,tema:pf.tema||perfil.tema||'auto',ultResp:pf.ult_resp||null};
       if(Array.isArray(pf.servicios)&&pf.servicios.length)servicios=pf.servicios.map(x=>[x.n,+x.p||0]);
       localStorage.setItem(PKEY,JSON.stringify(perfil));localStorage.setItem(SKEY,JSON.stringify(servicios));
       aplicarTema();pintarPerfil();pintarChips();
@@ -1017,6 +1031,10 @@ const ERR={invalid_credentials:'Correo o contraseña incorrectos',user_already_e
   email_not_confirmed:'Primero confirma tu cuenta con el correo que te enviamos',over_email_send_rate_limit:'Demasiados correos enviados. Espera unos minutos',
   over_request_rate_limit:'Demasiados intentos. Espera unos minutos'};
 const errTxt=e=>ERR[e?.code]||(/fetch|network/i.test(e?.message||'')?'Sin conexión a internet':/already/i.test(e?.message)?ERR.user_already_exists:/invalid login/i.test(e?.message)?ERR.invalid_credentials:'Algo falló, intenta de nuevo');
+function verPass(f){
+  const i=$('aPass'), ver=f===undefined?i.type==='password':f;
+  i.type=ver?'text':'password';$('aEye').innerHTML=ic(ver?'eyeOff':'eye');$('aEye').setAttribute('aria-label',ver?'Ocultar contraseña':'Mostrar contraseña');
+}
 function msgAuth(t,ok){$('aErr').className='a-err'+(ok?' ok':'');$('aErr').textContent=t}
 async function authGo(){
   const email=$('aMail').value.trim(), password=$('aPass').value, btn=$('aBtn');
@@ -1026,7 +1044,7 @@ async function authGo(){
     if(modoAuth==='in'){const{error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
     else{
       const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
-      if(!data.session){fin();setModoAuth('in');msgAuth('Te enviamos un correo. Confirma tu cuenta y luego toca Entrar',true);return}
+      if(!data.session){fin();setModoAuth('in');msgAuth(`Te enviamos un correo a ${email}. Abre el link para confirmar tu cuenta y luego toca Entrar`,true);return}
     }
   }catch(e){msgAuth(errTxt(e));fin()}
 }
@@ -1043,19 +1061,23 @@ async function salir(){
 }
 function conectar(user){
   uid=user.id;correo=user.email||'';
-  const migrar=localStorage.getItem('silvabarber_mig_'+uid)?null:cortes.slice();
+  // solo la primera cuenta de este teléfono se lleva los datos que había antes de la nube
+  const migrar=localStorage.getItem(LKEY)||localStorage.getItem('silvabarber_mig_'+uid)?null:cortes.slice();
+  if(migrar)localStorage.setItem(LKEY,'1');
   mostrarAuth(false);pintarCuenta();bajarTodo(migrar);
 }
 function desconectar(){
   uid=null;synced=new Map();cola=[];cortes=[];
-  [KEY,QKEY].forEach(k=>localStorage.removeItem(k));render();
-  $('aPass').value='';setModoAuth('in');mostrarAuth('form');
+  perfil={tema:perfil.tema};servicios=DEF_SRV.map(x=>[...x]);   // la próxima cuenta parte limpia
+  [KEY,QKEY,PKEY,SKEY].forEach(k=>localStorage.removeItem(k));localStorage.setItem(PKEY,JSON.stringify(perfil));
+  pintarPerfil();pintarChips();render();
+  $('aPass').value='';verPass(false);setModoAuth('in');mostrarAuth('form');
 }
 function iniciarNube(){
   if(!NUBE)return;
   sb=SB.createClient(SUPA.url,SUPA.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'silvabarber_sesion'}});
   document.querySelectorAll('#segAuth button').forEach(b=>b.onclick=()=>setModoAuth(b.dataset.m));
-  mostrarAuth('boot');
+  verPass(false);mostrarAuth('boot');
   sb.auth.onAuthStateChange((ev,ses)=>{
     const u=ses?.user;
     setTimeout(async()=>{   // fuera del callback, como recomienda Supabase

@@ -270,6 +270,10 @@
   .xbtn:active{transform:scale(.9)}
   .avatar.sil,.pfoto.sil{background:var(--avBg)!important;overflow:hidden}
   .avatar.sil svg,.pfoto.sil svg{fill:var(--avFg)}
+  .opt{display:block;width:100%;text-align:left;border:0;background:var(--input);border-radius:18px;padding:14px 16px;margin-bottom:10px;transition:transform .15s}
+  .opt:active{transform:scale(.98)}
+  .opt b{display:block;font-size:15px;font-weight:600}.opt span{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
+  .opt.neg b{color:var(--neg)}
   .pfoto{width:96px;height:96px;border-radius:50%;margin:4px auto 6px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:600;color:#fff;background:var(--acc) center/cover}
   .link{display:block;margin:8px auto 0;background:none;border:0;font-size:14.5px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
   hr{border:0;border-top:1px solid var(--line);margin:24px 0 4px}
@@ -455,6 +459,17 @@
   <div class="panel" id="cliPanel"></div>
 </div>
 
+<!-- Confirmar eliminar cliente -->
+<div class="sheet" id="confSheet" onclick="if(event.target===this)closeSheet('confSheet')">
+  <div class="panel">
+    <div class="ph"><h2>Eliminar cliente</h2><button class="xbtn" aria-label="Cerrar" onclick="closeSheet('confSheet')" data-i="close"></button></div>
+    <p class="note-p" id="confTxt" style="margin-bottom:14px"></p>
+    <button class="opt" id="confSolo" onclick="borrarCliente(false)"><b>Eliminar solo de la lista</b><span>Sus cortes siguen sumando en tus ganancias, pero sin nombre</span></button>
+    <button class="opt neg" onclick="borrarCliente(true)"><b id="confTodo">Eliminar cliente y sus cortes</b><span id="confTodoSub"></span></button>
+    <button class="wide cancel" onclick="closeSheet('confSheet')">Cancelar</button>
+  </div>
+</div>
+
 <!-- Perfil y ajustes -->
 <div class="sheet" id="perfilSheet" onclick="if(event.target===this)closeSheet('perfilSheet')">
   <div class="panel">
@@ -480,7 +495,7 @@
     <label>Respaldo</label>
     <p class="note-p" id="respNota">Tus datos viven solo en este iPhone. Exporta un respaldo de vez en cuando (se guarda en Archivos).<br><b id="ultResp" style="color:var(--txt)"></b></p>
     <div class="btns"><button class="cancel" onclick="exportar()">Exportar</button><button class="cancel" onclick="$('imp').click()">Importar</button></div>
-    <div class="ver">Agenda Manual v4.2</div>
+    <div class="ver">Agenda Manual v4.3</div>
     <input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importar(this.files[0])">
   </div>
 </div>
@@ -726,8 +741,31 @@ function openCliente(k){
     ${x.prox?`<div class="back" style="height:auto;align-items:center;margin-bottom:6px;cursor:default"><div class="bi"><i>${ic('clock')}</i><span class="bt" style="text-transform:capitalize">${fLarga(x.prox.fecha)}</span></div><b>${x.prox.hora||''}</b></div>`:''}
     <label>Últimos servicios</label>
     ${x.lista.length?x.lista.slice(0,15).map(c=>`<div class="hist"><div>${esc(c.servicio||'—')}<br><span>${fLarga(c.fecha)}</span></div><b class="num">${clp(c.precio)}</b></div>`).join(''):'<p class="note-p">Todavía no tiene cortes hechos.</p>'}
-    <button class="wide cancel" onclick="closeSheet('cliSheet')">Cerrar</button>`;
+    <button class="wide cancel" onclick="closeSheet('cliSheet')">Cerrar</button>
+    <button class="del" onclick="pedirBorrarCliente('${esc(k).replace(/'/g,"&#39;")}')">Eliminar cliente</button>`;
   openSheet('cliSheet');
+}
+
+// ---------- eliminar cliente ----------
+let cliBorrar=null;
+const deCliente=k=>c=>(c.cliente||'').trim().toLowerCase()===k;
+function pedirBorrarCliente(k){
+  const x=clientesData().find(c=>c.nombre.toLowerCase()===k);if(!x)return;
+  cliBorrar=k;const n=x.lista.length, nc=x.citas.length;
+  $('confTxt').innerHTML=`<b>${esc(x.nombre)}</b> tiene ${n} corte${n===1?'':'s'} (${clp(suma(x.lista))})${nc?` y ${nc} cita${nc===1?'':'s'}`:''}.`;
+  $('confSolo').hidden=!n;
+  $('confTodo').textContent=n?'Eliminar cliente y sus cortes':'Eliminar cliente';
+  $('confTodoSub').textContent=n?`Se descuentan ${clp(suma(x.lista))} de tus ganancias`:'Se borran sus citas';
+  openSheet('confSheet');
+}
+function borrarCliente(todo){
+  const k=cliBorrar;if(!k)return;
+  const antes=cortes.map(c=>({...c})), es=deCliente(k);
+  const nombre=(cortes.find(es)?.cliente||'').trim();
+  // las citas se borran siempre; los cortes hechos se borran o quedan sin nombre (la plata se mantiene)
+  cortes=cortes.filter(c=>!(es(c)&&(todo||c.cita))).map(c=>es(c)?{...c,cliente:''}:c);
+  guardar();closeSheet('confSheet');closeSheet('cliSheet');render();
+  toast(`${nombre||'Cliente'} eliminado`,()=>{cortes=antes;guardar();render()});
 }
 
 let diasChart=[], selDia=0;
@@ -984,6 +1022,7 @@ async function bajarTodo(migrar){
     const m=new Map(srv.map(c=>[c.id,c]));
     cola.forEach(o=>o.t==='up'?m.set(o.c.id,o.c):m.delete(o.id));
     cortes=[...m.values()];
+    synced=new Map(cortes.map(c=>[c.id,norm(c)]));   // lo pendiente ya está en la cola
     localStorage.setItem(KEY,JSON.stringify(cortes));render();
     // perfil y servicios
     const{data:pf,error:e2}=await sb.from('perfiles').select('*').maybeSingle();

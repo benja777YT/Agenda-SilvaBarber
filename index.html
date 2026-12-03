@@ -509,7 +509,7 @@
     <label>Respaldo</label>
     <p class="note-p" id="respNota">Tus datos viven solo en este iPhone. Exporta un respaldo de vez en cuando (se guarda en Archivos).<br><b id="ultResp" style="color:var(--txt)"></b></p>
     <div class="btns"><button class="cancel" onclick="exportar()">Exportar</button><button class="cancel" onclick="$('imp').click()">Importar</button></div>
-    <div class="ver">Agenda Manual v4.4</div>
+    <div class="ver">Agenda Manual v4.5</div>
     <input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importar(this.files[0])">
   </div>
 </div>
@@ -744,7 +744,7 @@ function estadoCliente(x){
 function renderClientes(){
   const q=claveNom($('buscar').value), todos=clientesData();
   $('cliSub').textContent=todos.length?`${todos.length} en total`:'';
-  const l=todos.filter(x=>x.clave.includes(q));
+  const l=q?buscarClientes(q,999):todos;
   $('cliList').innerHTML=l.length?l.map((x,i)=>{const e=estadoCliente(x);
     const sub=x.ult?`${x.lista.length} visita${x.lista.length>1?'s':''} · ${esc(x.ult.servicio||'')}`:'Sin visitas aún';
     return `<div class="row-i" data-cli="${esc(x.clave)}" style="animation-delay:${Math.min(i,10)*30}ms">
@@ -799,7 +799,7 @@ function abrirUnir(k){
   $('unirQ').value='';pintarUnir();openSheet('unirSheet');
 }
 function pintarUnir(){
-  const q=claveNom($('unirQ').value), l=clientesData().filter(x=>x.clave!==cliUnir&&x.clave.includes(q));
+  const q=claveNom($('unirQ').value), l=(q?buscarClientes(q,999):clientesData()).filter(x=>x.clave!==cliUnir);
   $('unirList').innerHTML=l.length?l.map(x=>`<div class="row-i" onclick="unirCon('${esc(x.clave).replace(/'/g,"&#39;")}')">
     <div class="av" style="${avStyle(x.nombre)}">${esc(inicial(x.nombre))}</div>
     <div class="mid"><div class="n">${esc(x.nombre)}</div><div class="s">${x.lista.length} visita${x.lista.length===1?'':'s'}</div></div></div>`).join('')
@@ -904,11 +904,20 @@ function setHora(v){
   $('fHor').value=v||'';
 }
 // sugerencias de clientes mientras escribes (ignora tildes y mayúsculas)
+// filtro de clientes: cada palabra que escribes debe calzar con el inicio de alguna palabra del nombre
+// ("toma" -> Tomás Contreras y Tomás Sandoval · "toma s" -> Tomás Sandoval · "contr" -> Tomás Contreras)
+function buscarClientes(txt,max){
+  const q=claveNom(txt).split(' ').filter(Boolean);if(!q.length)return[];
+  return clientesData().map(x=>{
+    const w=x.clave.split(' ');
+    if(!q.every(p=>w.some(v=>v.startsWith(p))))return null;
+    const pts=(x.clave.startsWith(q.join(' '))?100:0)+(w[0].startsWith(q[0])?50:0)+Math.min(x.lista.length,40);
+    return{x,pts};
+  }).filter(Boolean).sort((a,b)=>b.pts-a.pts).slice(0,max).map(r=>r.x);
+}
 function pintarSug(){
-  const q=claveNom($('fCli').value);
-  if(!q){$('cliSug').innerHTML='';return}
-  const l=clientesData().filter(x=>x.clave.split(' ').some(p=>p.startsWith(q))||x.clave.startsWith(q)).slice(0,4);
-  if(l.length===1&&l[0].clave===q&&limpiaNom($('fCli').value)===l[0].nombre){$('cliSug').innerHTML='';return}
+  const txt=$('fCli').value, l=buscarClientes(txt,6);
+  if(!l.length||(l.length===1&&limpiaNom(txt)===l[0].nombre)){$('cliSug').innerHTML='';return}
   $('cliSug').innerHTML=l.map(x=>`<button type="button" data-k="${esc(x.clave)}">${ic('user')}${esc(x.nombre)}${x.lista.length?` <i>${x.lista.length}</i>`:''}</button>`).join('');
 }
 $('fCli').oninput=pintarSug;

@@ -270,6 +270,10 @@
   .xbtn:active{transform:scale(.9)}
   .avatar.sil,.pfoto.sil{background:var(--avBg)!important;overflow:hidden}
   .avatar.sil svg,.pfoto.sil svg{fill:var(--avFg)}
+  .sug{margin-top:8px}.sug:empty{display:none}
+  .sug button{display:inline-flex;align-items:center;gap:6px;background:var(--inv);color:var(--invTxt)}
+  .sug button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .sug button i{opacity:.55}
   .opt{display:block;width:100%;text-align:left;border:0;background:var(--input);border-radius:18px;padding:14px 16px;margin-bottom:10px;transition:transform .15s}
   .opt:active{transform:scale(.98)}
   .opt b{display:block;font-size:15px;font-weight:600}.opt span{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
@@ -433,8 +437,8 @@
     <h2 id="fTitle">Nuevo corte</h2>
     <div class="seg" id="fTipo" style="background:var(--input);margin-bottom:4px"><button data-t="corte" class="on">Corte hecho</button><button data-t="cita">Cita futura</button></div>
     <label>Cliente</label>
-    <input id="fCli" placeholder="Nombre" autocomplete="off" list="clientesDL">
-    <datalist id="clientesDL"></datalist>
+    <input id="fCli" placeholder="Nombre" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <div class="chips sug" id="cliSug"></div>
     <label>Servicio</label>
     <input id="fSer" placeholder="Ej: Degradado + Barba">
     <div class="chips" id="serChips"></div>
@@ -457,6 +461,16 @@
 <!-- Ficha cliente -->
 <div class="sheet" id="cliSheet" onclick="if(event.target===this)closeSheet('cliSheet')">
   <div class="panel" id="cliPanel"></div>
+</div>
+
+<!-- Unir clientes -->
+<div class="sheet" id="unirSheet" onclick="if(event.target===this)closeSheet('unirSheet')">
+  <div class="panel">
+    <div class="ph"><h2>Unir con…</h2><button class="xbtn" aria-label="Cerrar" onclick="closeSheet('unirSheet')" data-i="close"></button></div>
+    <p class="note-p" id="unirTxt" style="margin-bottom:12px"></p>
+    <input id="unirQ" placeholder="Buscar cliente" autocomplete="off" oninput="pintarUnir()">
+    <div id="unirList" style="margin-top:6px"></div>
+  </div>
 </div>
 
 <!-- Confirmar eliminar cliente -->
@@ -495,7 +509,7 @@
     <label>Respaldo</label>
     <p class="note-p" id="respNota">Tus datos viven solo en este iPhone. Exporta un respaldo de vez en cuando (se guarda en Archivos).<br><b id="ultResp" style="color:var(--txt)"></b></p>
     <div class="btns"><button class="cancel" onclick="exportar()">Exportar</button><button class="cancel" onclick="$('imp').click()">Importar</button></div>
-    <div class="ver">Agenda Manual v4.3</div>
+    <div class="ver">Agenda Manual v4.4</div>
     <input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importar(this.files[0])">
   </div>
 </div>
@@ -624,8 +638,7 @@ document.addEventListener('click',e=>{
 // ---------- render ----------
 function render(){
   ({inicio:renderInicio,agenda:renderAgenda,clientes:renderClientes,resumen:renderResumen})[vista]();
-  const vistos={};cortes.forEach(c=>{const n=(c.cliente||'').trim();if(n)vistos[n.toLowerCase()]=n});
-  $('clientesDL').innerHTML=Object.values(vistos).map(n=>`<option value="${esc(n)}">`).join('');
+
 }
 const itemHTML=(c,extra='',k=0)=>`<div class="row-i${c.cita?' cita':''}" data-id="${esc(c.id)}" style="animation-delay:${Math.min(k,10)*30}ms">
   <div class="ic">${ic(c.cita?'clock':'scissors')}</div>
@@ -705,11 +718,20 @@ function renderAgenda(){
   }).join(''):vacio('cal',agDia?'Día libre, sin citas.':'No tienes citas agendadas.');
 }
 
+// "Tomás", "tomas" y " TOMAS " son el mismo cliente
+const claveNom=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const limpiaNom=n=>String(n||'').replace(/\s+/g,' ').trim();
+// la forma de escribir el nombre que más se repite (y si empatan, la que tiene mayúscula y tildes)
+function nombreBonito(formas){
+  const cnt={};formas.forEach(f=>cnt[f]=(cnt[f]||0)+1);
+  const pts=f=>cnt[f]*10+(/^\p{Lu}/u.test(f)?2:0)+(f.normalize('NFD')!==f?1:0);
+  return Object.keys(cnt).sort((a,b)=>pts(b)-pts(a))[0];
+}
 function clientesData(){
   const m={}, h=hoy();
-  cortes.forEach(c=>{const n=(c.cliente||'').trim();if(!n)return;const k=n.toLowerCase();
-    const x=(m[k]??={nombre:n,lista:[],citas:[]});(c.cita?x.citas:x.lista).push(c)});
-  return Object.values(m).map(x=>{
+  cortes.forEach(c=>{const n=limpiaNom(c.cliente);if(!n)return;const k=claveNom(n);
+    const x=(m[k]??={clave:k,formas:[],lista:[],citas:[]});x.formas.push(n);(c.cita?x.citas:x.lista).push(c)});
+  return Object.values(m).map(x=>{x.nombre=nombreBonito(x.formas);
     x.lista.sort((a,b)=>(b.fecha+(b.hora||'')).localeCompare(a.fecha+(a.hora||'')));x.ult=x.lista[0];
     x.prox=x.citas.filter(c=>c.fecha>=h).sort((a,b)=>(a.fecha+(a.hora||'')).localeCompare(b.fecha+(b.hora||'')))[0];
     return x}).sort((a,b)=>((b.ult||b.prox||{fecha:''}).fecha).localeCompare((a.ult||a.prox||{fecha:''}).fecha));
@@ -720,12 +742,12 @@ function estadoCliente(x){
   const d=diff(hoy(),x.ult.fecha);return{txt:haceTxt(d),r:d>=30&&!x.prox};
 }
 function renderClientes(){
-  const q=$('buscar').value.trim().toLowerCase(), todos=clientesData();
+  const q=claveNom($('buscar').value), todos=clientesData();
   $('cliSub').textContent=todos.length?`${todos.length} en total`:'';
-  const l=todos.filter(x=>x.nombre.toLowerCase().includes(q));
+  const l=todos.filter(x=>x.clave.includes(q));
   $('cliList').innerHTML=l.length?l.map((x,i)=>{const e=estadoCliente(x);
     const sub=x.ult?`${x.lista.length} visita${x.lista.length>1?'s':''} · ${esc(x.ult.servicio||'')}`:'Sin visitas aún';
-    return `<div class="row-i" data-cli="${esc(x.nombre.toLowerCase())}" style="animation-delay:${Math.min(i,10)*30}ms">
+    return `<div class="row-i" data-cli="${esc(x.clave)}" style="animation-delay:${Math.min(i,10)*30}ms">
     <div class="av" style="${avStyle(x.nombre)}">${esc(inicial(x.nombre))}</div>
     <div class="mid"><div class="n">${esc(x.nombre)}</div><div class="s">${sub}</div></div>
     <div class="since ${e.r?'r':''}">${e.txt}${x.prox?`<br><em>Cita ${cuandoCita(x.prox)}</em>`:''}</div></div>`}).join('')
@@ -733,7 +755,7 @@ function renderClientes(){
 }
 $('buscar').oninput=renderClientes;
 function openCliente(k){
-  const x=clientesData().find(c=>c.nombre.toLowerCase()===k);if(!x)return;
+  const x=clientesData().find(c=>c.clave===k);if(!x)return;
   const e=estadoCliente(x);
   $('cliPanel').innerHTML=`<div class="cli-h"><div class="av" style="${avStyle(x.nombre)}">${esc(inicial(x.nombre))}</div>
       <div style="min-width:0"><h2>${esc(x.nombre)}</h2><div class="since ${e.r?'r':''}" style="text-align:left">${e.txt}${x.ult?` · último: ${fCorta(x.ult.fecha)}`:''}</div></div></div>
@@ -742,15 +764,16 @@ function openCliente(k){
     <label>Últimos servicios</label>
     ${x.lista.length?x.lista.slice(0,15).map(c=>`<div class="hist"><div>${esc(c.servicio||'—')}<br><span>${fLarga(c.fecha)}</span></div><b class="num">${clp(c.precio)}</b></div>`).join(''):'<p class="note-p">Todavía no tiene cortes hechos.</p>'}
     <button class="wide cancel" onclick="closeSheet('cliSheet')">Cerrar</button>
+    <button class="link" style="margin:14px auto 0" onclick="abrirUnir('${esc(k).replace(/'/g,"&#39;")}')">Unir con otro cliente</button>
     <button class="del" onclick="pedirBorrarCliente('${esc(k).replace(/'/g,"&#39;")}')">Eliminar cliente</button>`;
   openSheet('cliSheet');
 }
 
 // ---------- eliminar cliente ----------
 let cliBorrar=null;
-const deCliente=k=>c=>(c.cliente||'').trim().toLowerCase()===k;
+const deCliente=k=>c=>claveNom(c.cliente)===k;
 function pedirBorrarCliente(k){
-  const x=clientesData().find(c=>c.nombre.toLowerCase()===k);if(!x)return;
+  const x=clientesData().find(c=>c.clave===k);if(!x)return;
   cliBorrar=k;const n=x.lista.length, nc=x.citas.length;
   $('confTxt').innerHTML=`<b>${esc(x.nombre)}</b> tiene ${n} corte${n===1?'':'s'} (${clp(suma(x.lista))})${nc?` y ${nc} cita${nc===1?'':'s'}`:''}.`;
   $('confSolo').hidden=!n;
@@ -766,6 +789,29 @@ function borrarCliente(todo){
   cortes=cortes.filter(c=>!(es(c)&&(todo||c.cita))).map(c=>es(c)?{...c,cliente:''}:c);
   guardar();closeSheet('confSheet');closeSheet('cliSheet');render();
   toast(`${nombre||'Cliente'} eliminado`,()=>{cortes=antes;guardar();render()});
+}
+
+// ---------- unir clientes duplicados ----------
+let cliUnir=null;
+function abrirUnir(k){
+  cliUnir=k;const x=clientesData().find(c=>c.clave===k);if(!x)return;
+  $('unirTxt').innerHTML=`Los cortes y citas de <b>${esc(x.nombre)}</b> pasan al cliente que elijas.`;
+  $('unirQ').value='';pintarUnir();openSheet('unirSheet');
+}
+function pintarUnir(){
+  const q=claveNom($('unirQ').value), l=clientesData().filter(x=>x.clave!==cliUnir&&x.clave.includes(q));
+  $('unirList').innerHTML=l.length?l.map(x=>`<div class="row-i" onclick="unirCon('${esc(x.clave).replace(/'/g,"&#39;")}')">
+    <div class="av" style="${avStyle(x.nombre)}">${esc(inicial(x.nombre))}</div>
+    <div class="mid"><div class="n">${esc(x.nombre)}</div><div class="s">${x.lista.length} visita${x.lista.length===1?'':'s'}</div></div></div>`).join('')
+    :'<p class="note-p" style="padding:10px 0">No hay otros clientes que coincidan.</p>';
+}
+function unirCon(dest){
+  const de=clientesData().find(c=>c.clave===cliUnir), a=clientesData().find(c=>c.clave===dest);if(!de||!a)return;
+  if(!confirm(`¿Unir "${de.nombre}" con "${a.nombre}"?`))return;
+  const antes=cortes.map(c=>({...c}));
+  cortes=cortes.map(c=>claveNom(c.cliente)===cliUnir||claveNom(c.cliente)===dest?{...c,cliente:a.nombre}:c);
+  guardar();closeSheet('unirSheet');closeSheet('cliSheet');render();
+  toast(`Unido a ${a.nombre}`,()=>{cortes=antes;guardar();render()});
 }
 
 let diasChart=[], selDia=0;
@@ -857,13 +903,29 @@ function setHora(v){
   $('fHor').innerHTML='<option value="">Sin hora</option>'+ops.map(h=>`<option value="${h}">${h}</option>`).join('');
   $('fHor').value=v||'';
 }
+// sugerencias de clientes mientras escribes (ignora tildes y mayúsculas)
+function pintarSug(){
+  const q=claveNom($('fCli').value);
+  if(!q){$('cliSug').innerHTML='';return}
+  const l=clientesData().filter(x=>x.clave.split(' ').some(p=>p.startsWith(q))||x.clave.startsWith(q)).slice(0,4);
+  if(l.length===1&&l[0].clave===q&&limpiaNom($('fCli').value)===l[0].nombre){$('cliSug').innerHTML='';return}
+  $('cliSug').innerHTML=l.map(x=>`<button type="button" data-k="${esc(x.clave)}">${ic('user')}${esc(x.nombre)}${x.lista.length?` <i>${x.lista.length}</i>`:''}</button>`).join('');
+}
+$('fCli').oninput=pintarSug;
+$('cliSug').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const x=clientesData().find(c=>c.clave===b.dataset.k);if(!x)return;
+  $('fCli').value=x.nombre;$('cliSug').innerHTML='';
+  // si aún no eliges servicio, propone el mismo de la última vez
+  if(!editId&&!$('fSer').value&&x.ult){$('fSer').value=x.ult.servicio||'';$('fPre').value=x.ult.precio||'';marcarChips()}
+};
 function openForm(id,t){
   editId=id||null;const c=cortes.find(x=>x.id===id);
   $('fCli').value=c?.cliente||'';$('fSer').value=c?.servicio||'';$('fPre').value=c?.precio||'';
   $('fPag').value=PAGOS.includes(c?.pago)?c.pago:'Efectivo';
   $('fFec').value=c?.fecha||(t==='cita'?(vista==='agenda'&&agDia?agDia:addD(hoy(),1)):hoy());
   setHora(c?.hora||(t==='cita'?'':horaRedonda()));
-  $('fNot').value=c?.nota||'';$('fDel').style.display=c?'block':'none';
+  $('fNot').value=c?.nota||'';$('fDel').style.display=c?'block':'none';$('cliSug').innerHTML='';
   setTipo(c?(c.cita?'cita':'corte'):t||'corte');marcarChips();
   openSheet('formSheet');
 }
@@ -898,7 +960,10 @@ function closeSheet(id){$(id).classList.remove('open');if(!document.querySelecto
 function save(){
   if(!$('fCli').value.trim()&&!$('fSer').value.trim()){$('fSer').focus();$('fSer').style.borderColor='var(--neg)';return}
   $('fSer').style.borderColor='';
-  const c={id:editId||Date.now().toString(36),cliente:$('fCli').value.trim(),servicio:$('fSer').value.trim(),
+  // si el cliente ya existe escrito de otra forma, se guarda con su nombre de siempre
+  let nom=limpiaNom($('fCli').value);
+  const ya=nom&&clientesData().find(x=>x.clave===claveNom(nom));if(ya)nom=ya.nombre;
+  const c={id:editId||Date.now().toString(36),cliente:nom,servicio:$('fSer').value.trim(),
     precio:+$('fPre').value||0,pago:$('fPag').value,fecha:$('fFec').value||hoy(),hora:$('fHor').value,nota:$('fNot').value.trim()};
   if(tipo==='cita'||c.fecha>hoy())c.cita=true;
   if(editId)cortes=cortes.map(x=>x.id===editId?c:x);else cortes.push(c);
